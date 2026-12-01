@@ -111,7 +111,7 @@ def patagonia(lang, page, img, L, rel, PATHS, ARTICLES, art_path, post_cards, co
   </div>
 </section>
 {contact_section(path, lang)}"""
-    page(lang, "patagonia", L(lang, "Vivir la Patagonia: Coyhaique, Catedrales de Mármol, pesca, ski y trekking | Parcelas con Río", "Living in Patagonia: Coyhaique, Marble Caves, fishing, skiing and trekking | Parcelas con Río"),
+    page(lang, "patagonia", L(lang, "Vivir la Patagonia: Coyhaique, pesca, ski y trekking | Parcelas con Río", "Living in Patagonia: Coyhaique, fishing, skiing, trekking | Parcelas con Río"),
          L(lang, "Todo lo que ofrece la Región de Aysén: cómo llegar a Coyhaique, Catedrales de Mármol, Carretera Austral, centro de ski El Fraile, pesca con mosca y trekking.",
            "Everything the Aysén Region offers: getting to Coyhaique, the Marble Caves, Carretera Austral, El Fraile ski area, fly fishing and trekking."),
          IMG["ccastillo1"]["src"], body, current="patagonia")

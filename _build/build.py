@@ -502,7 +502,18 @@ def project_page(p, lang):
 {contact_section(path, lang, p['name'])}"""
     page(lang, (es_p, en_p), f"{p['name']} · {L(lang, 'Parcelas en venta', 'Land for sale')} | Parcelas con Río",
          f"{p['short_' + lang]} {L(lang, 'Consulta precios y formas de pago.', 'Ask for prices and payment options.')}",
-         IMG[p["img"]]["src"], body, current="projects")
+         IMG[p["img"]]["src"], body, current="projects", schema=project_schema(p, lang))
+
+
+def project_schema(p, lang):
+    path = proj_path(p, lang)
+    d = {"@type": "Place", "name": p["name"], "url": pretty(path),
+         "description": p["short_" + lang],
+         "image": DOMAIN + "/" + IMG[p["img"]]["src"],
+         "address": {"@type": "PostalAddress", "addressRegion": p["region_" + lang].split(" · ")[0], "addressCountry": "CL"}}
+    if p.get("map"):
+        d["geo"] = {"@type": "GeoCoordinates", "latitude": p["map"][0], "longitude": p["map"][1]}
+    return d
 
 
 def gallery_section(path, p, lang):

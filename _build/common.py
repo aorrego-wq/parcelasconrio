@@ -113,13 +113,49 @@ def pixel_body(pid):
     return f'<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id={pid}&amp;ev=PageView&amp;noscript=1"></noscript>'
 
 
+SECTION_NAMES = {
+    "proyectos": ("Proyectos", "proyectos/"), "projects": ("Projects", "en/projects/"),
+    "blog": ("Blog", None), "patagonia": ("Patagonia", None),
+}
+
+
+def breadcrumbs(lang, path, title):
+    """Inicio > sección > página, a partir de la ruta del archivo."""
+    clean = path[3:] if path.startswith("en/") else path
+    if clean in ("index.html", ""):
+        return None
+    home = "en/index.html" if lang == "en" else "index.html"
+    items = [("Inicio" if lang == "es" else "Home", home)]
+    parts = clean.split("/")
+    if len(parts) > 1:
+        sec = parts[0]
+        name = SECTION_NAMES.get(sec, (sec.capitalize(), None))[0]
+        sec_path = ("en/" if lang == "en" else "") + sec + "/index.html"
+        if parts[-1] != "index.html":
+            items.append((name, sec_path))
+    items.append((title.split(" | ")[0].split(" · ")[0].split(":")[0].strip(), path))
+    return {"@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": i + 1, "name": n, "item": pretty(u)} for i, (n, u) in enumerate(items)]}
+
+
 def head(lang, path, alt_path, title, desc, image, schema=None, noindex=False):
     r = root(path)
     img_abs = image if image.startswith("http") else f"{DOMAIN}/{image}"
     es_p, en_p = (path, alt_path) if lang == "es" else (alt_path, path)
-    ld = ""
+    # Títulos: si pasan de 65 caracteres se quita el sufijo de marca para que Google no los corte
+    if len(title) > 65 and " | " in title:
+        title = title.rsplit(" | ", 1)[0]
+    # Datos estructurados: el schema propio de la página + migas de pan (BreadcrumbList) en todas las internas
+    graph = []
     if schema:
-        ld = '<script type="application/ld+json">' + json.dumps(schema, ensure_ascii=False) + "</script>\n"
+        graph += schema if isinstance(schema, list) else [schema]
+    crumbs = None if noindex else breadcrumbs(lang, path, title)
+    if crumbs:
+        graph.append(crumbs)
+    ld = ""
+    for g in graph:
+        g = dict(g); g.setdefault("@context", "https://schema.org")
+        ld += '<script type="application/ld+json">' + json.dumps(g, ensure_ascii=False) + "</script>\n"
     robots = "noindex, follow" if noindex else "index, follow, max-image-preview:large"
     return f"""<!doctype html>
 <html lang="{lang}" data-root="{r}">
