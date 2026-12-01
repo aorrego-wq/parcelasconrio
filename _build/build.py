@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from common import (DOMAIN, FB, FB_SVG, ICONS, IG, IG_SVG, MAIL, PATHS, WA, WA_TXT, esc, footer,  # noqa: E402
                   head, header, lead_form, pretty, rel, root, wa_link, write)
 from data import IMG, MANIHUALES_LOTS, PROJECTS, SIMULATOR, VIDEOS  # noqa: E402
+from faqs import FAQS  # noqa: E402
 from articles import ARTICLES  # noqa: E402
 
 LANGS = ("es", "en")
@@ -499,10 +500,48 @@ def project_page(p, lang):
 {gallery_section(path, p, lang)}
 {map_section(path, p, lang)}
 {attrs_section(path, lang, p)}
+{faq_section(p, lang)}
 {contact_section(path, lang, p['name'])}"""
     page(lang, (es_p, en_p), f"{p['name']} · {L(lang, 'Parcelas en venta', 'Land for sale')} | Parcelas con Río",
          f"{p['short_' + lang]} {L(lang, 'Consulta precios y formas de pago.', 'Ask for prices and payment options.')}",
-         IMG[p["img"]]["src"], body, current="projects", schema=project_schema(p, lang))
+         IMG[p["img"]]["src"], body, current="projects", schema=[project_schema(p, lang)] + ([faq_schema(p, lang)] if FAQS.get(p["slug"]) else []))
+
+
+def faq_section(p, lang):
+    items = FAQS.get(p["slug"], {}).get(lang)
+    if not items:
+        return ""
+    qs = "".join(f'<details{" open" if i == 0 else ""}><summary>{esc(q)}</summary><p>{esc(a)}</p></details>' for i, (q, a) in enumerate(items))
+    return f"""<section class="faq" id="preguntas">
+  <div class="wrap">
+    <div class="section-head"><span class="eyebrow">{L(lang, 'Preguntas frecuentes', 'FAQ')}</span><h2>{L(lang, 'Lo que más nos preguntan sobre ', 'What people ask about ')}{esc(p['name'])}</h2></div>
+    {qs}
+  </div>
+</section>"""
+
+
+def faq_schema(p, lang):
+    return {"@type": "FAQPage", "mainEntity": [
+        {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQS[p["slug"]][lang]]}
+
+
+def _proj(slug):
+    return next(p for p in PROJECTS if p["slug"] == slug)
+
+
+def aysen_links(path, lang, key):
+    order = ["don-guillermo", "horizontes-de-manihuales"] if key in ("carretera", "rutasur", "ibanez") else ["horizontes-de-manihuales", "don-guillermo"]
+    lis = "".join(f'<li><a href="{rel(path, proj_path(_proj(s), lang))}" data-cta="blog-{key}-{s}">{_proj(s)["name"]}</a></li>' for s in order)
+    return f'<ul class="aside-links" style="margin:14px 0 0;padding-left:18px;font-size:.95rem">{lis}</ul>'
+
+
+def aysen_paragraph(path, lang, key):
+    man, dg = _proj("horizontes-de-manihuales"), _proj("don-guillermo")
+    a_man = f'<a href="{rel(path, proj_path(man, lang))}">{man["name"]}</a>'
+    a_dg = f'<a href="{rel(path, proj_path(dg, lang))}">{dg["name"]}</a>'
+    return "<h2>" + L(lang, "¿Y si te quedas en Aysén?", "What if you stayed in Aysén?") + "</h2><p>" + L(lang,
+        f"Si este rincón de la Patagonia te enamora, conoce {a_man}: cuatro parcelas de 0,53 a 1 ha frente al río Mañihuales, a 1 h 10 min de Coyhaique, desde $28.000.000 y con crédito directo sin intereses. En plena Carretera Austral también está {a_dg}, junto al río Emperador Guillermo, con su última parcela de 9.500 m².",
+        f"If this corner of Patagonia wins you over, take a look at {a_man}: four plots of 0.53 to 1 ha facing the Mañihuales River, 1 h 10 min from Coyhaique, from CLP 28,000,000 with interest-free direct financing. Right on the Carretera Austral there is also {a_dg}, next to the Emperador Guillermo River, with its last 9,500 m² plot.") + "</p>"
 
 
 def project_schema(p, lang):
@@ -601,6 +640,7 @@ def article(a, lang):
   <div class="wrap">
     <article class="prose">
 {a['body_' + lang]}
+{aysen_paragraph(path, lang, a['key'])}
     </article>
     <aside class="aside">
       {'<nav class="toc"><h4>' + L(lang, 'En esta guía', 'In this guide') + '</h4><ol>' + toc + '</ol></nav>' if toc else ''}
@@ -608,6 +648,7 @@ def article(a, lang):
         <h3>{L(lang, 'Tu refugio en la Patagonia', 'Your refuge in Patagonia')}</h3>
         <p>{L(lang, 'Parcelas frente a ríos de Aysén, con crédito directo sin interés y asesoría legal.', 'Plots facing rivers in Aysén, with interest-free direct financing and legal support.')}</p>
         <a class="btn btn-sun" href="{rel(path, PATHS['projects'][0 if lang == 'es' else 1])}" data-cta="blog-{a['key']}-proyectos">{L(lang, 'Ver parcelas', 'See plots')}</a>
+        {aysen_links(path, lang, a['key'])}
       </div>
     </aside>
   </div>
