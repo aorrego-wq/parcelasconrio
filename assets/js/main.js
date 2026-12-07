@@ -53,6 +53,8 @@
     params=params||{};
     try{ if(window.fbq) window.fbq(std?'track':'trackCustom',ev,params,opts||{}); }catch(e){}
     try{ (window.dataLayer=window.dataLayer||[]).push(ext({event:ev},params)); }catch(e){}
+    // GA4: los eventos clave también se envían a Google Analytics (G-CN45CQPW1W)
+    try{ var GA={"Lead": "generate_lead", "Contact": "contact", "Schedule": "agendar_visita", "SubmitApplication": "lead_con_simulacion", "InitiateCheckout": "simulacion_whatsapp", "CustomizeProduct": "simulador_usado", "FindLocation": "como_llegar", "ViewContent": "view_item", "Search": "search"}; if(window.gtag && (GA[ev]||/^(Clic|Ver|Formulario|Simulacion|LeadCon|Video)/.test(ev))) gtag('event',GA[ev]||ev.replace(/([a-z])([A-Z])/g,'$1_$2').toLowerCase(),{proyecto:params&&params.content_name,pagina:location.pathname,value:params&&params.value,currency:params&&params.currency}); }catch(e){}
   };
   var once={};
   var px1=function(key,ev,params,std){if(once[key])return;once[key]=1;px(ev,params,std)};
