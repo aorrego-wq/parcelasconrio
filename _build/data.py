@@ -44,8 +44,8 @@ PROJECTS = [
         "slug": "horizontes-de-manihuales", "name": "Horizontes de Mañihuales", "r": "XI",
         "region_es": "Región de Aysén · Villa Mañihuales", "region_en": "Aysén Region · Villa Mañihuales",
         "status_es": "3 de 4 disponibles", "status_en": "3 of 4 available", "badge_es": "En verde", "badge_en": "Off-plan", "sold": False, "pct": 25,
-        "short_es": "4 parcelas de 0,53 a 1 ha frente al río Mañihuales, con acceso por camino público. Desde $28.000.000.",
-        "short_en": "4 plots of 0.53 to 1 ha facing the Mañihuales River, with public road access. From CLP 28,000,000.",
+        "short_es": "4 parcelas de 0,53 a 1 ha frente al río Mañihuales, con acceso por camino público. Solo en diciembre: parcelas 1 y 2 a $24.900.000.",
+        "short_en": "4 plots of 0.53 to 1 ha facing the Mañihuales River, with public road access. December only: plots 1 and 2 at CLP 24,900,000.",
         "img": "rio_manihuales_meandro", "real": True, "detail": True, "sim": True,
         "river_es": "Frente al río Mañihuales", "river_en": "Facing the Mañihuales River",
         "map": (-45.069827, -72.161309),
@@ -108,10 +108,14 @@ PROJECTS = [
     },
 ]
 
+# Promoción diciembre 2026 (pedida por el cliente 07-12): parcelas 1 y 2 a $24.900.000 hasta el 31-12-2026.
+# Precio anterior por parcela, para mostrarlo tachado. En enero: volver 1 y 2 a 28000000 y vaciar este dict.
+MANIHUALES_ANTES = {"1": 28000000, "2": 28000000}
+
 # Horizontes de Mañihuales: (n, total, servidumbre, útil, precio CLP, reservada)
 MANIHUALES_LOTS = [
-    ("1", "0,610 ha", "0,110 ha", "0,50 ha", 28000000, False),
-    ("2", "0,529 ha", "0,029 ha", "0,50 ha", 28000000, False),
+    ("1", "0,610 ha", "0,110 ha", "0,50 ha", 24900000, False),
+    ("2", "0,529 ha", "0,029 ha", "0,50 ha", 24900000, False),
     ("3", "0,861 ha", "0,031 ha", "0,830 ha", 33000000, True),
     ("4", "1,00 ha", "—", "1,00 ha", 38000000, False),
 ]

@@ -545,3 +545,7 @@ body.scrolled .wa-float{opacity:1;transform:none;pointer-events:auto}
 .plano figcaption .link-arrow{justify-self:start}
 .leyendas{display:flex;flex-wrap:wrap;gap:8px 18px}
 @media (max-width:860px){.planos{grid-template-columns:1fr;gap:34px}.mp-box{aspect-ratio:4/5}}
+
+/* Promoción diciembre Mañihuales */
+s.antes{color:#7a8590;font-size:.85em}
+small.promo{display:inline-block;margin-top:2px;font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#b3541e}

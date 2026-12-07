@@ -11,7 +11,7 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 from common import (DOMAIN, FB, FB_SVG, ICONS, IG, IG_SVG, MAIL, PATHS, WA, WA_TXT, esc, footer,  # noqa: E402
                   head, header, lead_form, pretty, rel, root, wa_link, write)
-from data import IMG, MANIHUALES_LOTS, PROJECTS, SIMULATOR, VIDEOS  # noqa: E402
+from data import IMG, MANIHUALES_ANTES, MANIHUALES_LOTS, PROJECTS, SIMULATOR, VIDEOS  # noqa: E402
 from faqs import FAQS  # noqa: E402
 from articles import ARTICLES  # noqa: E402
 
@@ -322,7 +322,7 @@ def map_section(path, p, lang):
 
 def manihuales_section(path, lang):
     rows = "".join(
-        f"""<tr class="{'res' if res else ''}"><th scope="row">{L(lang, 'Parcela', 'Plot')} {n}</th><td>{tot}</td><td>{serv}</td><td>{util}</td><td><b>{money(price, lang)}</b></td><td><span class="pill {'res' if res else 'ok'}">{L(lang, 'Reservada', 'Reserved') if res else L(lang, 'Disponible', 'Available')}</span></td></tr>"""
+        f"""<tr class="{'res' if res else ''}"><th scope="row">{L(lang, 'Parcela', 'Plot')} {n}</th><td>{tot}</td><td>{serv}</td><td>{util}</td><td>{('<s class="antes">' + money(MANIHUALES_ANTES[n], lang) + '</s><br>') if n in MANIHUALES_ANTES else ''}<b>{money(price, lang)}</b>{('<br><small class="promo">' + L(lang, 'Solo en diciembre', 'December only') + '</small>') if n in MANIHUALES_ANTES else ''}</td><td><span class="pill {'res' if res else 'ok'}">{L(lang, 'Reservada', 'Reserved') if res else L(lang, 'Disponible', 'Available')}</span></td></tr>"""
         for n, tot, serv, util, price, res in MANIHUALES_LOTS)
     head = "".join(f"<th scope=\"col\">{h}</th>" for h in [L(lang, 'Parcela', 'Plot'), L(lang, 'Superficie total', 'Total area'), L(lang, 'Servidumbre', 'Right-of-way'), L(lang, 'Superficie útil', 'Usable area'), L(lang, 'Precio', 'Price'), L(lang, 'Estado', 'Status')])
     return f"""<section class="split">
@@ -540,8 +540,8 @@ def aysen_paragraph(path, lang, key):
     a_man = f'<a href="{rel(path, proj_path(man, lang))}">{man["name"]}</a>'
     a_dg = f'<a href="{rel(path, proj_path(dg, lang))}">{dg["name"]}</a>'
     return "<h2>" + L(lang, "¿Y si te quedas en Aysén?", "What if you stayed in Aysén?") + "</h2><p>" + L(lang,
-        f"Si este rincón de la Patagonia te enamora, conoce {a_man}: cuatro parcelas de 0,53 a 1 ha frente al río Mañihuales, a 1 h 10 min de Coyhaique, desde $28.000.000 y con crédito directo sin intereses. En plena Carretera Austral también está {a_dg}, junto al río Emperador Guillermo, con su última parcela de 9.500 m².",
-        f"If this corner of Patagonia wins you over, take a look at {a_man}: four plots of 0.53 to 1 ha facing the Mañihuales River, 1 h 10 min from Coyhaique, from CLP 28,000,000 with interest-free direct financing. Right on the Carretera Austral there is also {a_dg}, next to the Emperador Guillermo River, with its last 9,500 m² plot.") + "</p>"
+        f"Si este rincón de la Patagonia te enamora, conoce {a_man}: cuatro parcelas de 0,53 a 1 ha frente al río Mañihuales, a 1 h 10 min de Coyhaique, con las parcelas 1 y 2 a $24.900.000 solo en diciembre y crédito directo sin intereses. En plena Carretera Austral también está {a_dg}, junto al río Emperador Guillermo, con su última parcela de 9.500 m².",
+        f"If this corner of Patagonia wins you over, take a look at {a_man}: four plots of 0.53 to 1 ha facing the Mañihuales River, 1 h 10 min from Coyhaique, with plots 1 and 2 at CLP 24,900,000 in December only and interest-free direct financing. Right on the Carretera Austral there is also {a_dg}, next to the Emperador Guillermo River, with its last 9,500 m² plot.") + "</p>"
 
 
 def project_schema(p, lang):

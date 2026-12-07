@@ -12,7 +12,7 @@ FAQS = {
     "horizontes-de-manihuales": {
         "es": [
             ("¿Dónde está Horizontes de Mañihuales?", "En la Región de Aysén, frente al río Mañihuales. Está a 1 hora y 10 minutos al norte de Coyhaique y a 10 minutos de Villa Mañihuales, con acceso por camino público."),
-            ("¿Cuánto cuestan las parcelas?", "Desde $28.000.000. Las parcelas 1 y 2 (0,50 ha útiles) cuestan $28.000.000 y la parcela 4 (1 ha) $38.000.000. La parcela 3 está reservada."),
+            ("¿Cuánto cuestan las parcelas?", "Solo durante diciembre, las parcelas 1 y 2 (0,50 ha útiles) cuestan $24.900.000 (antes $28.000.000). La parcela 4 (1 ha) cuesta $38.000.000 y la parcela 3 está reservada."),
             ("¿De qué tamaño son las parcelas?", "Son cuatro parcelas de entre 0,53 y 1 hectárea, frente al río Mañihuales y con árboles nativos."),
             ("¿Hay crédito directo?", "Sí. Puedes pagar con 50% de pie y el saldo en 24 cuotas expresadas en UF, sin intereses. También aceptamos contado y crédito bancario."),
             ("¿El proyecto tiene aprobación del SAG?", "El proyecto está en venta en verde mientras se obtiene la aprobación del SAG. Comprar en esta etapa permite acceder a los precios actuales."),
@@ -21,7 +21,7 @@ FAQS = {
         ],
         "en": [
             ("Where is Horizontes de Mañihuales?", "In the Aysén Region, facing the Mañihuales River. It is 1 hour 10 minutes north of Coyhaique and 10 minutes from Villa Mañihuales, accessed by a public road."),
-            ("How much do the plots cost?", "From CLP 28,000,000. Plots 1 and 2 (0.50 ha usable) cost CLP 28,000,000 and plot 4 (1 ha) CLP 38,000,000. Plot 3 is reserved."),
+            ("How much do the plots cost?", "During December only, plots 1 and 2 (0.50 ha usable) cost CLP 24,900,000 (previously CLP 28,000,000). Plot 4 (1 ha) costs CLP 38,000,000 and plot 3 is reserved."),
             ("How big are the plots?", "Four plots between 0.53 and 1 hectare, facing the Mañihuales River, with native trees."),
             ("Is direct financing available?", "Yes. You can pay 50% down and the balance in 24 instalments set in UF, with no interest. Cash and bank loans are also accepted."),
             ("Does the project have SAG approval?", "The project is being sold off-plan while SAG approval is obtained. Buying at this stage gives access to current prices."),

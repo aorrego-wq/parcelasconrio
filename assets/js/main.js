@@ -32,7 +32,7 @@
 
   /* ===== Medición Meta (píxel) + dataLayer: eventos para remarketing ===== */
   var PROJ={
-    'horizontes-de-manihuales':{n:'Horizontes de Mañihuales',v:28000000,r:'Aysén'},
+    'horizontes-de-manihuales':{n:'Horizontes de Mañihuales',v:24900000,r:'Aysén'},
     'dona-cecilia':{n:'Parcelación Doña Cecilia',v:19500000,r:'Maule'},
     'rofuco-bajo':{n:'Parcelas Rofuco Bajo',v:24500000,r:'Los Ríos'},
     'don-guillermo':{n:'Parcelas Don Guillermo',v:0,r:'Aysén'}
