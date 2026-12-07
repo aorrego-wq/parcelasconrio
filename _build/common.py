@@ -160,6 +160,9 @@ def head(lang, path, alt_path, title, desc, image, schema=None, noindex=False):
     return f"""<!doctype html>
 <html lang="{lang}" data-root="{r}">
 <head>
+<!-- Etiqueta de Google (GA4 Parcelas con Río) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PZNJ9GQW"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
