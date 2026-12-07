@@ -210,6 +210,23 @@
     fillProject();
   }
 
+
+/* Copia de cada lead a la planilla de Google (tablero mkt.*). Vacío = desactivado. */
+var LEADS_URL='';
+function leadCopy(o){
+  if(!LEADS_URL) return;
+  try{
+    o.pagina=location.pathname; o.referrer=(document.referrer||'').slice(0,300);
+    o.dispositivo=/Mobi|Android|iPhone/i.test(navigator.userAgent)?'movil':'escritorio';
+    var qs=new URLSearchParams(location.search);
+    ['utm_source','utm_medium','utm_campaign','utm_content'].forEach(function(k){
+      var v=qs.get(k); try{ v=v||sessionStorage.getItem('lead_'+k); if(qs.get(k)) sessionStorage.setItem('lead_'+k,qs.get(k)); }catch(e){}
+      if(v && !o[k]) o[k]=v;
+    });
+    fetch(LEADS_URL,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)}).catch(function(){});
+  }catch(e){}
+}
+
   /* Formulario: correo por FormSubmit. Contacto obligatorio; promociones opcional (se informa "no"). */
   [].forEach.call(document.querySelectorAll('form.lead-form'),function(f){
     f.addEventListener('submit',function(e){
@@ -225,6 +242,9 @@
       // Origen de la visita (UTM de los anuncios) para saber qué campaña generó el contacto
       var qs=new URLSearchParams(location.search);
       ['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function(k){var v=qs.get(k);try{v=v||sessionStorage.getItem('pcr_'+k)}catch(e){}if(v) fd.set(k,v)});
+      leadCopy({sitio:'parcelasconrio',formulario:(f.getAttribute('data-form')||f.id||'contacto'),nombre:fd.get('nombre'),email:fd.get('email'),telefono:fd.get('telefono'),
+        proyecto_o_linea:fd.get('proyecto')||slug,comuna:fd.get('ciudad'),mensaje:fd.get('mensaje'),simulacion:fd.get('simulacion'),acepta_publicidad:fd.get('consentimiento_promociones'),
+        utm_source:fd.get('utm_source'),utm_medium:fd.get('utm_medium'),utm_campaign:fd.get('utm_campaign'),utm_content:fd.get('utm_content'),_honey:fd.get('_honey')});
       fetch('https://formsubmit.co/ajax/aorrego@challatin.cl',{method:'POST',headers:{Accept:'application/json'},body:fd})
         .then(function(r){return r.json()})
         .then(function(j){
