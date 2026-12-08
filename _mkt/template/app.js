@@ -240,7 +240,8 @@ function init(d){
   $('#campSel').innerHTML='<option value="__all">Todas las campañas</option><option value="__active">Solo activas</option>'+camps.map(function(c){return '<option value="'+esc(c)+'">'+(isActive(c)?'● ':'')+esc(c)+'</option>'}).join('');
   $('#campSel').onchange=function(){CAMP=this.value;render()};
   document.querySelectorAll('#rangeSeg button').forEach(function(b){b.onclick=function(){RANGE=+b.dataset.r;document.querySelectorAll('#rangeSeg button').forEach(function(x){x.classList.toggle('on',x===b)});render()}});
-  document.querySelectorAll('#tabs button').forEach(function(b){b.onclick=function(){TAB=b.dataset.t;render()}});
+  document.querySelectorAll('#tabs button').forEach(function(b){b.onclick=function(){TAB=b.dataset.t;try{history.replaceState(null,'','#'+TAB)}catch(e){}render()}});
+  var hs=location.hash.slice(1); if(SECS[hs]) TAB=hs;
   $('#foot').innerHTML='Fuentes: Meta Ads vía Windsor.ai (cuenta '+esc(B.meta_account)+') · planilla Leads web · GA4 · revisión técnica del sitio. Las conversaciones son "conversaciones de mensajería iniciadas" según Meta.';
   render();
 }
