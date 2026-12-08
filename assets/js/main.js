@@ -44,6 +44,7 @@
   var esLanding=!!document.documentElement.getAttribute('data-proyecto');
   var base=function(s){
     var k=s||slug,o={pagina:location.pathname,idioma:lang,tipo_pagina:esLanding?'landing':(k?'proyecto':'sitio')};
+    var pr=document.documentElement.getAttribute('data-promo'); if(pr) o.promo=pr;
     if(k&&PROJ[k]){o.content_name=PROJ[k].n;o.content_ids=[k];o.content_type='product';o.content_category='Parcelas '+PROJ[k].r;o.proyecto=k;o.region=PROJ[k].r;if(PROJ[k].v){o.value=PROJ[k].v;o.currency='CLP'}}
     return o;
   };
@@ -72,6 +73,8 @@
   if(/contacto|contact/.test(location.pathname)) px('VerContacto',base());
   if(location.pathname==='/'||/^\/(en\/)?(index)?$/.test(location.pathname)) px('VerInicio',base());
   if(esLanding) px('VerLanding',base());
+  // Landing de la promoción de diciembre: evento propio para el público de remarketing
+  if(document.documentElement.getAttribute('data-promo')) px('VerPromoDiciembre',ext(base(),{promo:document.documentElement.getAttribute('data-promo')}));
   if(/videos/.test(location.pathname)) px('VerVideosPatagonia',base());
   if(/simulador|financing-simulator/.test(location.pathname)) px('VerSimulador',base());
   if(/gracias|thank-you/.test(location.pathname)){px('CompleteRegistration',ext(base(),{status:'consulta_enviada'}),true);px('PaginaGracias',base());}
@@ -87,7 +90,9 @@
     if(/videos/.test(h)) px('ClicVideos',p);
     if(/\/blog\//.test(h)) px('ClicGuia',p);
     if(/#formulario|#contacto/.test(h)) px('ClicIrFormulario',p);
-    if(/wa\.me|whatsapp\.com/.test(h)){px('Contact',ext(p,{metodo:'whatsapp'}),true);px('ClicWhatsApp',p);}
+    var lote=(cta.match(/parcela-(\d+)/)||[])[1];
+    if(lote){px('AddToCart',ext(p,{lote:'Parcela '+lote,content_ids:[slug+'-'+lote]}),true);px('ElegirParcela',ext(p,{lote:'Parcela '+lote}));}
+    if(/wa\.me|whatsapp\.com/.test(h)){var cid='wa-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),cp=ext(p,{metodo:'whatsapp'});px('Contact',cp,true,{eventID:cid});px('ClicWhatsApp',p);capi('Contact',cid,cp,storedUd());}
     else if(/^mailto:/.test(h)){px('Contact',ext(p,{metodo:'correo'}),true);px('ClicCorreo',p);}
     else if(/^tel:/.test(h)){px('Contact',ext(p,{metodo:'telefono'}),true);px('ClicTelefono',p);}
     else if(/maps\.app\.goo\.gl|google\.[a-z.]+\/maps|maps\.google/.test(h)){px('FindLocation',p,true);px('ComoLlegar',p);}
@@ -103,13 +108,15 @@
 
   // Secciones vistas: precios, masterplan, mapa, galería, formulario
   if('IntersectionObserver' in window){
-    var seen=[['.lots-table,.avail,.price-box','VerPrecios'],['.mp-box','VerMasterplan'],['.map-box,iframe[src*="maps"]','VerMapa'],['.gallery','VerGaleria'],['form.lead-form','VerFormulario']];
+    var seen=[['.lots-table,.avail,.price-box,.pr-lots','VerPrecios'],['.pr-pay','VerFormasPago'],['.pr-faq','VerPreguntas'],['.mp-box','VerMasterplan'],['.map-box,iframe[src*="maps"]','VerMapa'],['.gallery','VerGaleria'],['form.lead-form','VerFormulario']];
     seen.forEach(function(s){
       var el=document.querySelector(s[0]); if(!el) return;
       var o=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){px1('sec-'+s[1],s[1],base());o.disconnect()}})},{threshold:0.35});
       o.observe(el);
     });
   }
+
+  [].forEach.call(document.querySelectorAll('.pr-faq details'),function(d){d.addEventListener('toggle',function(){if(d.open) px('AbrirPregunta',ext(base(),{pregunta:(d.querySelector('summary')||{}).textContent}))})});
 
   // Profundidad de scroll y tiempo de lectura activa
   var marks=[25,50,75,90];
@@ -249,6 +256,7 @@ function leadCopy(o){
       return ud;
     });
   };
+  var storedUd=function(){var u={};try{u=JSON.parse(localStorage.getItem('pcr_ud')||'{}');u.external_id=u.external_id||localStorage.getItem('pcr_xid')||undefined}catch(e){}return u};
   var cookie=function(k){var m=document.cookie.match(new RegExp('(?:^|; )'+k+'=([^;]*)'));return m?m[1]:''};
   // Copia del evento a la API de Conversiones (servidor). Meta descarta el duplicado por event_id.
   var capi=function(ev,id,params,ud){

@@ -202,5 +202,180 @@ def privacy(b, lang):
 def generate(b):
     for cfg in LANDINGS:
         landing(b, cfg)
+    promo_landing(b)
     for lang in ("es", "en"):
         privacy(b, lang)
+
+
+# ---------------------------------------------------------------------------
+# Landing SOLO de la promoción de diciembre (embudo Meta Ads → landing → WhatsApp/formulario → remarketing).
+# Se despublica el 01-01-2027 junto con la vuelta del precio a $28.000.000 (quitar de generate() y borrar el html).
+PROMO = {
+    "path": "lp/promo-diciembre-manihuales.html",
+    "fin": "2026-12-31T23:59:59-03:00",
+    "wa": "Hola, quiero la promoción de diciembre en Mañihuales (parcelas 1 y 2 a $24.900.000) 🙌",
+    "precio": 24900000, "antes": 28000000,
+}
+
+PROMO_CSS = """<style>
+.pr-price{margin-top:22px;display:inline-flex;flex-direction:column;gap:6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28);border-radius:18px;padding:16px 22px;backdrop-filter:blur(4px)}
+.pr-price .was{font-size:1.05rem;color:rgba(255,255,255,.85);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.pr-price .was s{font-size:1.5rem;font-weight:700;color:#fff;text-decoration-color:#e0483d;text-decoration-thickness:3px}
+.pr-price .down{background:#c8372d;color:#fff;font-weight:800;font-size:.85rem;padding:4px 10px;border-radius:999px}
+.pr-price .now{font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:var(--sun)}
+.pr-price b{font-size:clamp(2.4rem,5.4vw,3.6rem);line-height:1;font-weight:800;color:#fff;font-variant-numeric:lining-nums;letter-spacing:-.01em}
+.pr-count{display:flex;gap:10px;margin-top:20px;align-items:center;flex-wrap:wrap}
+.pr-count>span{font-size:.85rem;color:rgba(255,255,255,.85);margin-right:4px}
+.pr-count div{background:#fff;color:var(--night);border-radius:12px;min-width:64px;padding:8px 6px;text-align:center}
+.pr-count b{display:block;font-size:1.5rem;line-height:1;font-variant-numeric:tabular-nums}
+.pr-count small{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.pr-lots{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.pr-lot{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px}
+.pr-lot h3{font-size:1.5rem}
+.pr-lot dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:14px 0 0}
+.pr-lot dt{color:var(--muted)}.pr-lot dd{margin:0;font-weight:700;text-align:right}
+.pr-lot .p{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.pr-lot .p s{color:var(--muted)}.pr-lot .p b{font-size:1.6rem;color:var(--night)}
+.pr-plan{display:grid;grid-template-columns:.8fr 1.2fr;gap:36px;align-items:start}
+.pr-plan img{border-radius:18px;width:100%;height:auto}
+.pr-pay{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}
+.pr-pay div{background:var(--cream);border-radius:16px;padding:20px;text-align:center}
+.pr-pay span{display:block;font-size:.85rem;color:var(--muted)}
+.pr-pay b{display:block;font-size:1.6rem;margin-top:4px;color:var(--night)}
+.pr-note{font-size:.85rem;color:var(--muted);margin-top:12px}
+.pr-faq details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin-top:10px}
+.pr-faq summary{font-weight:700;cursor:pointer}
+.pr-faq p{margin:10px 0 0;color:var(--muted)}
+@media (max-width:860px){.pr-lots,.pr-plan,.pr-pay{grid-template-columns:1fr}}
+</style>
+"""
+
+
+def promo_landing(b):
+    from faqs import LEGAL_ES, VISITA_ES
+    cfg = PROMO
+    path = cfg["path"]
+    p = next(x for x in b.PROJECTS if x["slug"] == "horizontes-de-manihuales")
+    r = root(path)
+    lang = "es"
+    money = lambda n: "$" + f"{n:,}".replace(",", ".")
+    pie = cfg["precio"] // 2
+    cuota = round((cfg["precio"] - pie) / 24)
+    baja = cfg["antes"] - cfg["precio"]
+    title = "Promoción diciembre · Parcelas frente al río Mañihuales a $24.900.000"
+    desc = "Solo en diciembre: parcelas 1 y 2 de Horizontes de Mañihuales a $24.900.000 (precio normal $28.000.000). 0,50 ha útiles frente al río, 50% de pie y 24 cuotas sin interés."
+    html = head(lang, path, path, title, desc, "assets/img/anuncios/manihuales-promo-diciembre-feed-v2.jpg", noindex=True)
+    html = html.replace('<html lang="es"', '<html lang="es" data-proyecto="horizontes-de-manihuales" data-promo="diciembre-2026"', 1)
+    html = html.replace("</head>", CSS + PROMO_CSS + "</head>", 1)
+    wa = wa_link(cfg["wa"])
+    form = lead_form(lang, b.PROJECT_NAMES, p["name"], "¿Prefieres que te llamemos? Déjanos tus datos").replace(
+        '<input type="hidden" name="simulacion" value="">',
+        '<input type="hidden" name="simulacion" value=""><input type="hidden" name="origen" value="Landing promo diciembre Mañihuales">', 1).replace(
+        "Nueva consulta · Parcelas con Río", "Lead PROMO DICIEMBRE · Horizontes de Mañihuales", 1).replace(
+        '<form class="lead-form"', '<form class="lead-form" id="formulario" data-form="promo-diciembre-manihuales"', 1).replace(
+        'placeholder="Me gustaría visitar el terreno…"', 'placeholder="Quiero la promoción de diciembre (parcela 1 o 2)…"', 1)
+    lots = ""
+    for n, tot, serv, util, price, res in b.MANIHUALES_LOTS:
+        if n not in ("1", "2"):
+            continue
+        lots += f"""<div class="pr-lot"><span class="pill ok">Disponible</span><h3>Parcela {n}</h3>
+      <dl><dt>Superficie total</dt><dd>{tot}</dd><dt>Servidumbre</dt><dd>{serv}</dd><dt>Superficie útil</dt><dd>{util}</dd></dl>
+      <div class="p"><s>{money(cfg['antes'])}</s><b>{money(price)}</b></div>
+      <a class="btn btn-sun" style="margin-top:16px;width:100%;justify-content:center" href="{wa_link(f'Hola, quiero la promoción de diciembre para la parcela {n} de Mañihuales ($24.900.000) 🙌')}" target="_blank" rel="noopener" data-cta="promo-parcela-{n}-whatsapp">{ICONS['wa']}Quiero la parcela {n}</a></div>"""
+    faqs = [
+        ("¿Hasta cuándo vale el precio de $24.900.000?", "Hasta el 31 de diciembre de 2026, solo para las parcelas 1 y 2. Desde el 1 de enero vuelven a su precio normal de $28.000.000."),
+        ("¿Cómo reservo la promoción?", "Escríbenos por WhatsApp o deja tus datos. Te enviamos el plano, te explicamos los pasos y coordinamos la reserva dentro de diciembre."),
+        ("¿Puedo pagar en cuotas con el precio rebajado?", f"Sí. Con crédito directo pagas 50% de pie ({money(pie)}) y el saldo en 24 cuotas en UF, sin intereses: unos {money(cuota)} al mes. También aceptamos contado y crédito bancario."),
+        ("¿El proyecto tiene aprobación del SAG?", "Está en venta en verde mientras se obtiene la aprobación del SAG. Comprar en esta etapa permite acceder a los precios actuales."),
+        ("¿Dónde está?", "En la Región de Aysén, frente al río Mañihuales, a 10 minutos de Villa Mañihuales y 1 hora y 10 minutos al norte de Coyhaique, con acceso por camino público."),
+        ("¿Puedo visitar el terreno?", VISITA_ES),
+        ("¿Tienen asesoría legal para la compra?", LEGAL_ES),
+    ]
+    faq_html = "".join(f"<details><summary>{q}</summary><p>{a}</p></details>" for q, a in faqs)
+    count = """<div class="pr-count" data-fin="%s"><span>La promoción termina en</span><div><b data-u="d">--</b><small>días</small></div><div><b data-u="h">--</b><small>horas</small></div><div><b data-u="m">--</b><small>min</small></div></div>""" % cfg["fin"]
+    body = f"""<header class="lp-top">
+  <div class="wrap">
+    <a class="brand" href="{r}" data-cta="lp-logo"><img src="{r}assets/img/marca/logo.png" width="397" height="400" alt="El Roble Inmobiliaria"><span>Parcelas con Río<small>Inmobiliaria El Roble</small></span></a>
+    <a class="btn btn-sun" href="{wa}" target="_blank" rel="noopener" data-cta="promo-header-whatsapp">{ICONS['wa']}<span>Quiero la promoción</span></a>
+  </div>
+</header>
+<main id="contenido">
+<section class="lp-hero">
+  {b.img(path, p['img'], lang, eager=True)}
+  <div class="wrap">
+    <div>
+      <span class="eyebrow light">Solo en diciembre · Horizontes de Mañihuales · Aysén</span>
+      <h1>Tu parcela frente al <em>río Mañihuales</em>, con precio de diciembre</h1>
+      <p class="lead">Parcelas 1 y 2: 0,50 ha útiles cada una, entre árboles nativos y con acceso por camino público, a 1 h 10 min de Coyhaique.</p>
+      <div class="pr-price">
+        <span class="was">Precio normal <s>{money(cfg['antes'])}</s><span class="down">Baja {money(baja)}</span></span>
+        <span class="now">Precio diciembre</span>
+        <b>{money(cfg['precio'])}</b>
+      </div>
+      {count}
+      <div class="hero-ctas">
+        <a class="btn btn-sun" href="{wa}" target="_blank" rel="noopener" data-cta="promo-hero-whatsapp">{ICONS['wa']}Quiero la promoción por WhatsApp</a>
+      </div>
+    </div>
+    {form}
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <div class="section-head"><span class="eyebrow">Las parcelas en promoción</span><h2>Parcela 1 y parcela 2</h2></div>
+    <div class="pr-lots">{lots}</div>
+  </div>
+</section>
+<section style="padding-top:0">
+  <div class="wrap pr-plan">
+    <figure>{b.img(path, 'plano_manihuales', lang)}<figcaption>Plano referencial del loteo.</figcaption></figure>
+    <div>
+      <span class="eyebrow">Cuánto pagas</span>
+      <h2>{money(cfg['precio'])} con crédito directo, sin banco</h2>
+      <div class="pr-pay">
+        <div><span>Pie (50%)</span><b>{money(pie)}</b></div>
+        <div><span>24 cuotas de aprox.</span><b>{money(cuota)}</b></div>
+        <div><span>Intereses</span><b>$0</b></div>
+      </div>
+      <p class="pr-note">Cuotas expresadas en UF; su valor en pesos varía según la UF aplicable. También puedes pagar al contado o con crédito bancario.</p>
+      <ul class="ticks" style="margin-top:18px">
+        <li>Frente al río Mañihuales, con árboles nativos.</li>
+        <li>Acceso por camino público, a 10 minutos de Villa Mañihuales.</li>
+        <li>En venta en verde mientras se obtiene la aprobación del SAG.</li>
+        <li>Asesoría legal de nuestro equipo de abogados en toda la compra.</li>
+      </ul>
+      <div class="hero-ctas"><a class="btn btn-night" href="{r}simulador-credito-directo?proyecto=Horizontes+de+Ma%C3%B1ihuales" data-cta="promo-simulador">Simular mi crédito</a></div>
+    </div>
+  </div>
+</section>
+{b.gallery_section(path, p, lang)}
+{b.map_section(path, p, lang)}
+<section class="pr-faq">
+  <div class="wrap" style="max-width:820px">
+    <div class="section-head"><span class="eyebrow">Preguntas frecuentes</span><h2>Lo que más nos preguntan de la promoción</h2></div>
+    {faq_html}
+  </div>
+</section>
+<section class="lp-cta">
+  <div class="wrap">
+    <h2>El precio de {money(cfg['precio'])} termina el 31 de diciembre</h2>
+    <p>Son solo dos parcelas. Escríbenos y te enviamos el plano, la disponibilidad y los pasos para reservar.</p>
+    <div class="hero-ctas">
+      <a class="btn btn-sun" href="{wa}" target="_blank" rel="noopener" data-cta="promo-final-whatsapp">{ICONS['wa']}Quiero la promoción</a>
+      <a class="btn btn-ghost" href="#formulario" data-cta="promo-final-formulario">Prefiero que me llamen</a>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="lp-foot">
+  <div class="wrap"><span>© 2026 Inmobiliaria El Roble · <a href="{r}">parcelasconrio.cl</a> · Precio válido hasta el 31-12-2026 para las parcelas 1 y 2.</span><span><a href="{r}privacidad">Política de privacidad</a> · <a href="mailto:{MAIL}">{MAIL}</a></span></div>
+</footer>
+<a class="wa-float" href="{wa}" target="_blank" rel="noopener" aria-label="WhatsApp" data-cta="promo-flotante-whatsapp">{ICONS['wa']}</a>
+<script>(function(){{var c=document.querySelector('.pr-count');if(!c)return;var fin=new Date(c.getAttribute('data-fin')).getTime();
+function t(){{var s=Math.max(0,Math.floor((fin-Date.now())/1000));if(!s){{c.innerHTML='<span>La promoción terminó</span>';return}}
+var v={{d:Math.floor(s/86400),h:Math.floor(s%86400/3600),m:Math.floor(s%3600/60)}};for(var k in v)c.querySelector('[data-u='+k+']').textContent=v[k];setTimeout(t,30000)}}t()}})();</script>
+<script src="{r}assets/js/main.js?v={b_asset('assets/js/main.js')}" defer></script>
+</body>
+</html>
+"""
+    write(path, html + body)
