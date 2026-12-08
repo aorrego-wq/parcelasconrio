@@ -156,7 +156,31 @@ function secErrores(){
   $('#main').innerHTML=h;
 }
 
-var SECS={resumen:secResumen,campanas:secCampanas,audiencia:secAudiencia,remarketing:secRemarketing,leads:secLeads,pixeles:secPixeles,sitio:secSitio,ga4:secGA4,errores:secErrores};
+
+/* Contactos por WhatsApp desde las landings: datos en vivo desde /wa (Workers KV). Celulares enmascarados. */
+var WA=null;
+function secWhatsApp(){
+  var h='<h2>Contactos por WhatsApp desde las landings</h2>';
+  if(!WA){ $('#main').innerHTML=h+'<p class="muted">Cargando contactos…</p>';
+    fetch('/wa?stats=1',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){WA=j.rows||[];if(TAB==='whatsapp')render()})
+      .catch(function(){$('#main').innerHTML=h+'<p class="empty">No se pudieron cargar los contactos.</p>'}); return; }
+  var c=new Date(); c.setDate(c.getDate()-RANGE+1); var cut=c.toISOString().slice(0,10);
+  var L=WA.filter(function(r){return String(r.ts).slice(0,10)>=cut});
+  var con=L.filter(function(r){return r.con_tel}).length;
+  var byDay=group(L,function(r){return String(r.ts).slice(0,10)}), byPag=group(L,function(r){return r.pag||'—'}),
+      byCamp=group(L,function(r){return r.camp?(r.camp+(r.cont?' · '+r.cont:'')):(r.src||'sin anuncio (orgánico/directo)')}),
+      byLote=group(L.filter(function(r){return r.lote}),function(r){return 'Parcela '+r.lote});
+  h+='<div class="grid kpis">'+kpi('Abrieron WhatsApp',fmt(L.length),'últimos '+RANGE+' días')+kpi('Dejaron su celular',fmt(con),L.length?pct(con/L.length)+' del total':'')+
+     kpi('Sin dejar celular',fmt(L.length-con),'escribieron sin confirmar número')+kpi('Hoy',fmt((byDay[new Date().toISOString().slice(0,10)]||[]).length))+'</div>';
+  h+='<div class="grid two">'+card('<h3>Por día</h3>'+table(['Día','Contactos','Con celular'],Object.keys(byDay).sort().reverse().map(function(k){return [esc(k),fmt(byDay[k].length),fmt(byDay[k].filter(function(r){return r.con_tel}).length)]}),[1,2]))+
+     card('<h3>Por anuncio / campaña</h3>'+table(['Origen','Contactos'],Object.keys(byCamp).sort(function(a,b){return byCamp[b].length-byCamp[a].length}).map(function(k){return [esc(k),fmt(byCamp[k].length)]}),[1]))+'</div>';
+  h+='<div class="grid two">'+card('<h3>Por landing</h3>'+table(['Página','Contactos'],Object.keys(byPag).map(function(k){return [esc(k),fmt(byPag[k].length)]}),[1]))+
+     card('<h3>Parcela elegida</h3>'+table(['Parcela','Contactos'],Object.keys(byLote).sort().map(function(k){return [esc(k),fmt(byLote[k].length)]}),[1]))+'</div>';
+  h+='<h2>Detalle</h2>'+card('<p class="muted">El tablero es público: el celular se muestra parcialmente. El número completo llega por correo (asunto <i>"WhatsApp desde landing · PCR-…"</i>) y en el mismo WhatsApp, donde el mensaje trae el código de referencia.</p>'+
+     table(['Fecha','Ref.','Celular','Landing','Parcela','Origen'],L.map(function(r){return [esc(new Date(r.ts).toLocaleString('es-CL',{dateStyle:'short',timeStyle:'short'})),'<b>'+esc(r.ref)+'</b>',r.tel?esc(r.tel):'<span class="muted">no lo dejó</span>',esc(r.pag),esc(r.lote?'Parcela '+r.lote:''),esc(r.camp||r.src||'')]})));
+  $('#main').innerHTML=h;
+}
+var SECS={resumen:secResumen,campanas:secCampanas,audiencia:secAudiencia,remarketing:secRemarketing,leads:secLeads,whatsapp:secWhatsApp,pixeles:secPixeles,sitio:secSitio,ga4:secGA4,errores:secErrores};
 function render(){ destroyCharts(); try{ SECS[TAB](); }catch(e){ $('#main').innerHTML='<p class="empty">Error al mostrar esta sección: '+esc(e.message)+'</p>'; console.error(e); }
   document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.t===TAB)});
   document.querySelectorAll('[data-go]').forEach(function(a){a.onclick=function(e){e.preventDefault();TAB=a.dataset.go;render();scrollTo(0,0)}}); }

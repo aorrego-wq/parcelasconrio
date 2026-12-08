@@ -270,6 +270,70 @@ function leadCopy(o){
     }catch(e){}
   };
 
+  /* WhatsApp en landings: antes de abrir WhatsApp se pide el celular (el navegador lo autocompleta).
+     Cada contacto lleva un código de referencia en el mensaje, se registra en el tablero (mkt.parcelasconrio.cl/wa)
+     y llega por correo al equipo con el número completo. */
+  if(esLanding){
+    var WA_LOG='https://mkt.parcelasconrio.cl/wa';
+    var st=document.createElement('style');
+    st.textContent='.wa-gate{position:fixed;inset:0;z-index:999;background:rgba(15,22,40,.62);display:flex;align-items:flex-end;justify-content:center;padding:16px}@media(min-width:640px){.wa-gate{align-items:center}}.wa-gate[hidden]{display:none}.wa-box{background:#fff;color:#1d2433;border-radius:20px;padding:24px;width:min(420px,100%);box-shadow:0 20px 60px rgba(0,0,0,.35);font-size:1rem}.wa-box h3{margin:0 0 6px;font-size:1.3rem}.wa-box p{margin:0 0 14px;color:#5f6b78;font-size:.92rem}.wa-box input{width:100%;box-sizing:border-box;font-size:1.15rem;padding:14px;border:1.5px solid #cfd6de;border-radius:12px;margin-bottom:12px}.wa-box .go{width:100%;justify-content:center;font-size:1.05rem}.wa-box .skip{display:block;margin:12px auto 0;background:none;border:0;color:#5f6b78;text-decoration:underline;font-size:.85rem;cursor:pointer}.wa-box .x{float:right;background:none;border:0;font-size:1.5rem;line-height:1;cursor:pointer;color:#5f6b78}.wa-box small{display:block;color:#8a929c;font-size:.75rem;margin-top:10px}';
+    document.head.appendChild(st);
+    var gate=document.createElement('div'); gate.className='wa-gate'; gate.hidden=true;
+    gate.innerHTML='<form class="wa-box" novalidate><button type="button" class="x" aria-label="Cerrar">×</button><h3>Te abrimos WhatsApp</h3><p>Confirma tu celular para que un asesor te responda por WhatsApp.</p><label for="waTel" style="font-weight:700;font-size:.85rem">Tu WhatsApp</label><input id="waTel" name="telefono" type="tel" inputmode="tel" autocomplete="tel" placeholder="+56 9 1234 5678" required><button class="btn btn-sun go" type="submit">'+((document.querySelector('a[href*="wa.me"] svg')||{}).outerHTML||'')+'Abrir WhatsApp</button><button type="button" class="skip">Prefiero escribir sin dejar mi número</button><small>Usamos tu número solo para responder tu consulta. <a href="'+root+'privacidad" target="_blank" rel="noopener">Privacidad</a></small></form>';
+    document.body.appendChild(gate);
+    var gf=gate.querySelector('form'),gi=gate.querySelector('#waTel'),pending=null;
+    try{var t0=localStorage.getItem('pcr_tel'); if(t0) gi.value=t0;}catch(e){}
+    var utm=function(k){var q=new URLSearchParams(location.search).get(k);try{q=q||sessionStorage.getItem('pcr_'+k)}catch(e){}return q||''};
+    var refCode=function(){var c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r='';for(var i=0;i<5;i++)r+=c[Math.floor(Math.random()*c.length)];return 'PCR-'+r};
+    var go=function(tel){
+      if(!pending) return;
+      var ref=refCode(),u=new URL(pending.href),txt=(u.searchParams.get('text')||'Hola, quiero información');
+      u.searchParams.set('text',txt+'\n\n(Ref. '+ref+')');
+      window.open(u.toString(),'_blank','noopener');
+      gate.hidden=true;
+      var lote=(pending.cta.match(/parcela-(\d+)/)||[])[1]||'';
+      var rec={ref:ref,tel:tel,pagina:location.pathname,proyecto:slug,lote:lote,cta:pending.cta,promo:document.documentElement.getAttribute('data-promo')||'',
+        utm_source:utm('utm_source'),utm_campaign:utm('utm_campaign'),utm_content:utm('utm_content')};
+      try{navigator.sendBeacon(WA_LOG,new Blob([JSON.stringify(rec)],{type:'text/plain'}))}catch(e){}
+      var p=ext(base(),{cta:pending.cta,ref:ref,con_telefono:tel?'si':'no'});
+      if(tel){
+        try{localStorage.setItem('pcr_tel',tel)}catch(e){}
+        var fd=new FormData(); fd.set('telefono',tel);
+        matchData(fd).then(function(ud){var eid='waLead-'+Date.now();px('Lead',ext(p,{metodo:'whatsapp'}),true,{eventID:eid});capi('Lead',eid,p,ud);},function(){});
+        px('WhatsAppConTelefono',p);
+        var m=new FormData();
+        m.set('_subject','WhatsApp desde landing · '+ref+' · '+(PROJ[slug]?PROJ[slug].n:slug));
+        m.set('_template','table'); m.set('_captcha','false');
+        m.set('telefono','+'+tel.replace(/\D/g,'').replace(/^(9\d{8})$/,'56$1')); m.set('referencia',ref);
+        m.set('mensaje_whatsapp',txt); m.set('pagina',location.pathname); m.set('proyecto',PROJ[slug]?PROJ[slug].n:slug);
+        if(lote) m.set('lote','Parcela '+lote);
+        ['utm_source','utm_campaign','utm_content'].forEach(function(k){if(utm(k)) m.set(k,utm(k))});
+        m.set('fecha',new Date().toLocaleString('es-CL'));
+        m.set('_cc','parcelasconrio@gmail.com');
+        fetch('https://formsubmit.co/ajax/aorrego@challatin.cl',{method:'POST',headers:{Accept:'application/json'},body:m,keepalive:true}).catch(function(){});
+      } else px('WhatsAppSinTelefono',p);
+      pending=null;
+    };
+    gf.addEventListener('submit',function(e){
+      e.preventDefault();
+      var d=gi.value.replace(/\D/g,'');
+      if(d.length===9&&d[0]==='9') d='56'+d;
+      if(d.length<10||d.length>15){gi.setCustomValidity('Escribe tu celular con código, por ejemplo +56 9 1234 5678');gi.reportValidity();return;}
+      gi.setCustomValidity(''); go(d);
+    });
+    gi.addEventListener('input',function(){gi.setCustomValidity('')});
+    gate.querySelector('.skip').addEventListener('click',function(){go('')});
+    gate.querySelector('.x').addEventListener('click',function(){gate.hidden=true;pending=null});
+    gate.addEventListener('click',function(e){if(e.target===gate){gate.hidden=true;pending=null}});
+    document.addEventListener('click',function(e){
+      var a=e.target.closest&&e.target.closest('a'); if(!a||gate.contains(a)) return;
+      var h=a.getAttribute('href')||''; if(!/wa\.me|api\.whatsapp\.com/.test(h)) return;
+      e.preventDefault(); pending={href:a.href,cta:a.getAttribute('data-cta')||''};
+      gate.hidden=false; px('VerPasoWhatsApp',ext(base(),{cta:pending.cta}));
+      setTimeout(function(){gi.focus()},60);
+    });
+  }
+
   /* Formulario: correo por FormSubmit. Contacto obligatorio; promociones opcional (se informa "no"). */
   [].forEach.call(document.querySelectorAll('form.lead-form'),function(f){
     f.addEventListener('submit',function(e){
