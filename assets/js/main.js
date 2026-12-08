@@ -229,6 +229,39 @@ function leadCopy(o){
   }catch(e){}
 }
 
+  /* Coincidencia avanzada de Meta: datos del formulario normalizados y cifrados (SHA-256) en el navegador.
+     Se guardan cifrados para que los eventos siguientes del mismo visitante también los lleven. */
+  var PIXEL='1640915587448122', CAPI_URL='https://mkt.parcelasconrio.cl/capi';
+  var sha=function(v){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2)}).join('')})};
+  var plain=function(v){return String(v||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z]/g,'')};
+  var matchData=function(fd){
+    var raw={},n=String(fd.get('nombre')||'').trim().split(/\s+/);
+    var em=String(fd.get('email')||'').trim().toLowerCase(); if(/@/.test(em)) raw.em=em;
+    var ph=String(fd.get('telefono')||'').replace(/\D/g,''); if(ph.length===9&&ph[0]==='9') ph='56'+ph; else if(ph.length===8) ph='569'+ph; if(ph.length>=10) raw.ph=ph;
+    if(plain(n[0])) raw.fn=plain(n[0]); if(n.length>1&&plain(n[n.length-1])) raw.ln=plain(n[n.length-1]);
+    if(plain(fd.get('ciudad'))) raw.ct=plain(fd.get('ciudad'));
+    raw.country='cl';
+    var ks=Object.keys(raw);
+    return Promise.all(ks.map(function(k){return sha(raw[k])})).then(function(h){
+      var ud={};ks.forEach(function(k,i){ud[k]=h[i]});
+      try{ud.external_id=localStorage.getItem('pcr_xid')||undefined;localStorage.setItem('pcr_ud',JSON.stringify(ud))}catch(e){}
+      try{ if(window.fbq) fbq('init',PIXEL,ud); }catch(e){}
+      return ud;
+    });
+  };
+  var cookie=function(k){var m=document.cookie.match(new RegExp('(?:^|; )'+k+'=([^;]*)'));return m?m[1]:''};
+  // Copia del evento a la API de Conversiones (servidor). Meta descarta el duplicado por event_id.
+  var capi=function(ev,id,params,ud){
+    try{
+      var u={};for(var k in ud) if(ud[k]) u[k]=ud[k];
+      if(cookie('_fbp')) u.fbp=cookie('_fbp'); if(cookie('_fbc')) u.fbc=cookie('_fbc');
+      var body=JSON.stringify({event_name:ev,event_id:id,event_source_url:location.href,user_data:u,
+        custom_data:{content_name:params.content_name,content_ids:params.content_ids,value:params.value,currency:params.currency}});
+      if(navigator.sendBeacon) navigator.sendBeacon(CAPI_URL,new Blob([body],{type:'text/plain'}));
+      else fetch(CAPI_URL,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain'},body:body}).catch(function(){});
+    }catch(e){}
+  };
+
   /* Formulario: correo por FormSubmit. Contacto obligatorio; promociones opcional (se informa "no"). */
   [].forEach.call(document.querySelectorAll('form.lead-form'),function(f){
     f.addEventListener('submit',function(e){
@@ -253,9 +286,15 @@ function leadCopy(o){
           if(String(j.success)!=='true') throw new Error(j.message||'error');
           var ps=f.querySelector('select[name=proyecto]'),pk=byName[ps&&ps.value]||slug,lp=base(pk),eid='lead-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
           lp.promociones=fd.get('consentimiento_promociones');
-          px('Lead',lp,true,{eventID:eid});
-          px('FormularioEnviado',lp);
-          if(fd.get('simulacion')){px('SubmitApplication',lp,true);px('LeadConSimulacion',lp);}
+          var sid=eid.replace('lead-','sub-');
+          var fire=function(ud){
+            px('Lead',lp,true,{eventID:eid});
+            px('FormularioEnviado',lp);
+            if(fd.get('simulacion')){px('SubmitApplication',lp,true,{eventID:sid});px('LeadConSimulacion',lp);}
+            capi('Lead',eid,lp,ud);
+            if(fd.get('simulacion')) capi('SubmitApplication',sid,lp,ud);
+          };
+          matchData(fd).then(fire,function(){fire({})});
           if(fd.get('consentimiento_promociones')==='si') px('AceptaPromociones',lp);
           var next=f.getAttribute('data-next')||(root+(lang==='en'?'en/thank-you':'gracias'));
           setTimeout(function(){location.href=next},600);
