@@ -9,7 +9,8 @@ const s = (v, n) => String(v == null ? '' : v).slice(0, n);
 function mask(tel) {
   const d = String(tel || '').replace(/\D/g, '');
   if (d.length < 8) return '';
-  return '+' + d.slice(0, d.length - 8) + ' ' + d.slice(-8, -7) + ' ···· ' + d.slice(-4);
+  if (d.length < 10) return '···· ' + d.slice(-4);
+  return '+' + d.slice(0, d.length - 9) + ' ' + d.slice(-9, -8) + ' ···· ' + d.slice(-4);
 }
 
 export async function onRequest({ request, env }) {
