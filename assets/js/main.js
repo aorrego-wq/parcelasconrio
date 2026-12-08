@@ -334,6 +334,31 @@ function leadCopy(o){
     });
   }
 
+  /* Recorrido de la visita en landings: secciones a las que llega, dónde estaba al salir, tiempo activo y acciones.
+     Se envía al salir (una sola fila por visita, se sobrescribe) a mkt.parcelasconrio.cl/visita. Sin datos personales. */
+  if(esLanding && navigator.sendBeacon){
+    var VIS_LOG='https://mkt.parcelasconrio.cl/visita';
+    var secs=[].slice.call(document.querySelectorAll('main section, body > section')).filter(function(x,i,a){return a.indexOf(x)===i&&!x.closest('.wa-gate')});
+    var labs=secs.map(function(x,i){if(i===0||x.classList.contains('lp-hero'))return 'Portada';var h=x.querySelector('h2,h3');var t=h?h.textContent.replace(/\s+/g,' ').trim():(x.className||'Sección');return t.slice(0,38).replace(/\|/g,'/')});
+    var vid=Date.now().toString(36)+Math.random().toString(36).slice(2,7),vts=new Date().toISOString(),deep=0,cur=0,maxSc=0,vAct=0,acc={},sent=0,lastSig='';
+    var vu=function(k){var q=new URLSearchParams(location.search).get(k);return q||''};
+    var curSec=function(){var mid=window.innerHeight*0.45,c=0;secs.forEach(function(x,i){if(x.getBoundingClientRect().top<=mid)c=i});return c};
+    var upd=function(){cur=curSec();if(cur>deep)deep=cur;var d=document.documentElement;var pc=Math.round((window.scrollY+window.innerHeight)/d.scrollHeight*100);if(pc>maxSc)maxSc=Math.min(100,pc)};
+    upd(); window.addEventListener('scroll',upd,{passive:true});
+    setInterval(function(){if(!document.hidden&&vAct<1800)vAct+=2},2000);
+    document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a,button');if(!a)return;var h=a.getAttribute('href')||'';
+      if(/wa\.me|whatsapp\.com/.test(h))acc.w=1;var c=a.getAttribute('data-cta')||'';if(/parcela-\d/.test(c))acc.p=1;if(a.classList.contains('skip'))acc.s=1;},true);
+    document.addEventListener('submit',function(e){var f=e.target;if(f.classList.contains('lead-form'))acc.f=1;if(f.classList.contains('wa-box')){var i=f.querySelector('input');if(i&&i.value.replace(/\D/g,'').length>=8)acc.t=1}},true);
+    document.addEventListener('toggle',function(e){if(e.target.open)acc.q=1},true);
+    var vSend=function(){upd();var rec={v:vid,ts:vts,pag:location.pathname,proy:slug,promo:document.documentElement.getAttribute('data-promo')||'',
+        src:vu('utm_source'),camp:vu('utm_campaign'),cont:vu('utm_content'),dev:window.innerWidth<760?'m':'d',
+        t:vAct,sc:maxSc,deep:deep,ult:cur,lab:labs.join('|'),acc:Object.keys(acc).sort().join('')};
+      var sig=[rec.t,rec.sc,rec.deep,rec.ult,rec.acc].join(',');if(sig===lastSig||sent>=4)return;lastSig=sig;sent++;
+      try{navigator.sendBeacon(VIS_LOG,new Blob([JSON.stringify(rec)],{type:'text/plain'}))}catch(e){}};
+    document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')vSend()});
+    window.addEventListener('pagehide',vSend);
+  }
+
   /* Formulario: correo por FormSubmit. Contacto obligatorio; promociones opcional (se informa "no"). */
   [].forEach.call(document.querySelectorAll('form.lead-form'),function(f){
     f.addEventListener('submit',function(e){

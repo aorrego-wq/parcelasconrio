@@ -180,7 +180,49 @@ function secWhatsApp(){
      table(['Fecha','Ref.','Celular','Landing','Parcela','Origen'],L.map(function(r){return [esc(new Date(r.ts).toLocaleString('es-CL',{dateStyle:'short',timeStyle:'short'})),'<b>'+esc(r.ref)+'</b>',r.tel?esc(r.tel):'<span class="muted">no lo dejó</span>',esc(r.pag),esc(r.lote?'Parcela '+r.lote:''),esc(r.camp||r.src||'')]})));
   $('#main').innerHTML=h;
 }
-var SECS={resumen:secResumen,campanas:secCampanas,audiencia:secAudiencia,remarketing:secRemarketing,leads:secLeads,whatsapp:secWhatsApp,pixeles:secPixeles,sitio:secSitio,ga4:secGA4,errores:secErrores};
+
+/* Abandono en landings: dónde y cuándo se van. Datos en vivo desde /visita (Workers KV), sin datos personales. */
+var VIS=null, VPAG=null;
+function secAbandono(){
+  var h='<h2>¿En qué momento abandonan la landing?</h2>';
+  if(!VIS){ $('#main').innerHTML=h+'<p class="muted">Cargando visitas…</p>';
+    fetch('/visita?stats=1',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){VIS=j.rows||[];if(TAB==='abandono')render()})
+      .catch(function(){$('#main').innerHTML=h+'<p class="empty">No se pudieron cargar las visitas.</p>'}); return; }
+  var c=new Date(); c.setDate(c.getDate()-RANGE+1); var cut=c.toISOString().slice(0,10);
+  var A=VIS.filter(function(r){return String(r.ts).slice(0,10)>=cut});
+  var pags=group(A,'pag'), keys=Object.keys(pags).sort(function(a,b){return pags[b].length-pags[a].length});
+  if(!keys.length){ $('#main').innerHTML=h+'<p class="empty">Aún no hay visitas registradas en este período. Se empiezan a contar desde el 08-12-2026.</p>'; return; }
+  if(!VPAG||!pags[VPAG]) VPAG=keys[0];
+  h+='<p><select id="vpag">'+keys.map(function(k){return '<option value="'+esc(k)+'"'+(k===VPAG?' selected':'')+'>'+esc(k)+' ('+fmt(pags[k].length)+' visitas)</option>'}).join('')+'</select></p>';
+  var L=pags[VPAG], N=L.length, lab=(L[L.length-1].lab||'').split('|');
+  L.forEach(function(r){var l=(r.lab||'').split('|'); if(l.length>lab.length) lab=l;});
+  var has=function(r,x){return String(r.acc||'').indexOf(x)>=0};
+  var rebote=L.filter(function(r){return r.t<10&&r.deep===0}).length, conv=L.filter(function(r){return has(r,'w')||has(r,'f')}).length;
+  var med=L.map(function(r){return r.t}).sort(function(a,b){return a-b})[Math.floor(N/2)]||0;
+  h+='<div class="grid kpis">'+kpi('Visitas',fmt(N),'últimos '+RANGE+' días')+kpi('Se van sin moverse',pct(rebote/N),'menos de 10 s y sin pasar de la portada')+
+     kpi('Tiempo típico',med<60?med+' s':Math.floor(med/60)+' min '+(med%60)+' s','mediana de tiempo activo')+kpi('Contactan',pct(conv/N),'tocaron WhatsApp o enviaron formulario')+'</div>';
+  // Embudo: % que llega a cada sección y % que se fue estando en ella (sin contactar)
+  var rows=lab.map(function(nm,i){var lleg=L.filter(function(r){return r.deep>=i}).length, sal=L.filter(function(r){return r.ult===i&&!has(r,'w')&&!has(r,'f')}).length;
+    return {nm:nm,lleg:lleg,sal:sal}});
+  var peor=rows.slice().sort(function(a,b){return b.sal-a.sal})[0];
+  h+=card('<h3>Recorrido de la página (de arriba a abajo)</h3><p class="muted">"Llegan" = visitas que vieron esa sección. "Se fueron aquí" = estaban en esa sección cuando cerraron la página, sin haber contactado.'+(peor&&peor.sal?' Donde más se pierden: <b>'+esc(peor.nm)+'</b>.':'')+'</p>'+
+     table(['#','Sección','Llegan','','Se fueron aquí'],rows.map(function(x,i){return [i+1,esc(x.nm),fmt(x.lleg)+' · '+pct(x.lleg/N),bar(x.lleg/N),fmt(x.sal)+(x.sal?' · '+pct(x.sal/N):'')]}),[0,2,4]));
+  var tb=[['Menos de 10 s',0,10],['10–30 s',10,30],['30 s – 1 min',30,60],['1–3 min',60,180],['3–10 min',180,600],['Más de 10 min',600,1e9]];
+  var dv=group(L,'dev'), mob=dv.m||[], des=dv.d||[];
+  var dline=function(a,nm){if(!a.length)return [nm,'0','—','—','—'];var m=a.map(function(r){return r.t}).sort(function(x,y){return x-y})[Math.floor(a.length/2)];
+    return [nm,fmt(a.length),m+' s',pct(a.reduce(function(t,r){return t+r.sc},0)/a.length/100),pct(a.filter(function(r){return has(r,'w')||has(r,'f')}).length/a.length)]};
+  h+='<div class="grid two">'+card('<h3>Cuánto tiempo se quedan</h3>'+table(['Tiempo activo','Visitas',''],tb.map(function(b){var k=L.filter(function(r){return r.t>=b[1]&&r.t<b[2]}).length;return [b[0],fmt(k)+' · '+pct(k/N),bar(k/N)]}),[1]))+
+     card('<h3>Celular vs computador</h3>'+table(['Equipo','Visitas','Tiempo típico','Scroll promedio','Contactan'],[dline(mob,'Celular'),dline(des,'Computador')],[1,2,3,4]))+'</div>';
+  var bc=group(L,function(r){return r.camp?(r.camp+(r.cont?' · '+r.cont:'')):(r.src||'sin anuncio (orgánico/directo)')});
+  var acts=[['Eligieron una parcela','p'],['Abrieron una pregunta frecuente','q'],['Tocaron WhatsApp','w'],['Dejaron su celular en el paso de WhatsApp','t'],['Saltaron el paso del celular','s'],['Enviaron el formulario','f']];
+  h+='<div class="grid two">'+card('<h3>Qué hicieron</h3>'+table(['Acción','Visitas'],acts.map(function(a){var k=L.filter(function(r){return has(r,a[1])}).length;return [a[0],fmt(k)+' · '+pct(k/N)]}),[1]))+
+     card('<h3>Por anuncio</h3>'+table(['Origen','Visitas','Tiempo típico','Se van sin moverse','Contactan'],Object.keys(bc).sort(function(a,b){return bc[b].length-bc[a].length}).map(function(k){var a=bc[k],m=a.map(function(r){return r.t}).sort(function(x,y){return x-y})[Math.floor(a.length/2)];
+       return [esc(k),fmt(a.length),m+' s',pct(a.filter(function(r){return r.t<10&&r.deep===0}).length/a.length),pct(a.filter(function(r){return has(r,'w')||has(r,'f')}).length/a.length)]}),[1,2,3,4]))+'</div>';
+  h+='<p class="muted">Cada visita se registra al cerrar o cambiar de pestaña. Tiempo activo = segundos con la página visible. No se guarda ningún dato personal.</p>';
+  $('#main').innerHTML=h;
+  $('#vpag').onchange=function(){VPAG=this.value;render()};
+}
+var SECS={resumen:secResumen,campanas:secCampanas,audiencia:secAudiencia,remarketing:secRemarketing,leads:secLeads,whatsapp:secWhatsApp,abandono:secAbandono,pixeles:secPixeles,sitio:secSitio,ga4:secGA4,errores:secErrores};
 function render(){ destroyCharts(); try{ SECS[TAB](); }catch(e){ $('#main').innerHTML='<p class="empty">Error al mostrar esta sección: '+esc(e.message)+'</p>'; console.error(e); }
   document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.t===TAB)});
   document.querySelectorAll('[data-go]').forEach(function(a){a.onclick=function(e){e.preventDefault();TAB=a.dataset.go;render();scrollTo(0,0)}}); }
