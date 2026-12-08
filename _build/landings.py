@@ -247,6 +247,7 @@ PROMO_CSS = """<style>
 .pr-faq summary{font-weight:700;cursor:pointer}
 .pr-faq p{margin:10px 0 0;color:var(--muted)}
 @media (max-width:860px){.pr-lots,.pr-plan,.pr-pay{grid-template-columns:1fr}}
+@media (max-width:560px){.pr-count{gap:8px}.pr-count>span{flex-basis:100%;margin:0}.pr-count div{flex:1;min-width:0;max-width:96px}.pr-count b{font-size:1.35rem}.lp-hero .hero-ctas .btn{width:100%;justify-content:center;padding-inline:18px}}
 </style>
 """
 
