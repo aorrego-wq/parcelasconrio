@@ -270,7 +270,7 @@ function leadCopy(o){
     }catch(e){}
   };
 
-  /* WhatsApp en landings: antes de abrir WhatsApp se pide el celular (el navegador lo autocompleta).
+  /* WhatsApp en landings: abre WhatsApp directo (desde el 11-12-2026 no se pide el celular).
      Cada contacto lleva un código de referencia en el mensaje, se registra en el tablero (mkt.parcelasconrio.cl/wa)
      y llega por correo al equipo con el número completo. */
   if(esLanding){
@@ -329,8 +329,7 @@ function leadCopy(o){
       var a=e.target.closest&&e.target.closest('a'); if(!a||gate.contains(a)) return;
       var h=a.getAttribute('href')||''; if(!/wa\.me|api\.whatsapp\.com/.test(h)) return;
       e.preventDefault(); pending={href:a.href,cta:a.getAttribute('data-cta')||''};
-      gate.hidden=false; px('VerPasoWhatsApp',ext(base(),{cta:pending.cta}));
-      setTimeout(function(){gi.focus()},60);
+      go(''); /* 11-12-2026: ya no se pide el celular, WhatsApp se abre directo (el paso del celular queda desactivado) */
     });
   }
 
